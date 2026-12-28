@@ -1,0 +1,35 @@
+name: Assign peer reviewer
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  assign-reviewer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign the other contributor
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const reviewersByAuthor = {
+              aryavert23: "ka-dm",
+              "ka-dm": "aryavert23",
+            };
+            const author = context.payload.pull_request.user.login.toLowerCase();
+            const reviewer = reviewersByAuthor[author];
+
+            if (!reviewer) {
+              core.info(`No peer reviewer configured for ${author}.`);
+              return;
+            }
+
+            await github.rest.pulls.requestReviewers({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+              reviewers: [reviewer],
+            });
